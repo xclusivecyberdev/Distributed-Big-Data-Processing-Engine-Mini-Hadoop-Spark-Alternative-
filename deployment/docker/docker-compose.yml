@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  master:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.master
+    container_name: pyflow-master
+    hostname: master
+    ports:
+      - "5000:5000"
+    environment:
+      - PYFLOW_MASTER_HOST=0.0.0.0
+      - PYFLOW_MASTER_PORT=5000
+    networks:
+      - pyflow-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  worker1:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.worker
+    container_name: pyflow-worker1
+    hostname: worker1
+    ports:
+      - "5001:5001"
+    environment:
+      - MASTER_URL=http://master:5000
+      - PYFLOW_WORKER_CORES=4
+      - PYFLOW_WORKER_MEMORY=4g
+    depends_on:
+      - master
+    networks:
+      - pyflow-network
+    restart: unless-stopped
+    command: python -m pyflow.cluster.worker --master http://master:5000 --port 5001
+
+  worker2:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.worker
+    container_name: pyflow-worker2
+    hostname: worker2
+    ports:
+      - "5002:5001"
+    environment:
+      - MASTER_URL=http://master:5000
+      - PYFLOW_WORKER_CORES=4
+      - PYFLOW_WORKER_MEMORY=4g
+    depends_on:
+      - master
+    networks:
+      - pyflow-network
+    restart: unless-stopped
+    command: python -m pyflow.cluster.worker --master http://master:5000 --port 5001
+
+  worker3:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.worker
+    container_name: pyflow-worker3
+    hostname: worker3
+    ports:
+      - "5003:5001"
+    environment:
+      - MASTER_URL=http://master:5000
+      - PYFLOW_WORKER_CORES=4
+      - PYFLOW_WORKER_MEMORY=4g
+    depends_on:
+      - master
+    networks:
+      - pyflow-network
+    restart: unless-stopped
+    command: python -m pyflow.cluster.worker --master http://master:5000 --port 5001
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.master
+    container_name: pyflow-dashboard
+    hostname: dashboard
+    ports:
+      - "8080:8080"
+    environment:
+      - PYFLOW_MASTER_HOST=master
+      - PYFLOW_MASTER_PORT=5000
+      - PYFLOW_MONITOR_PORT=8080
+    depends_on:
+      - master
+    networks:
+      - pyflow-network
+    restart: unless-stopped
+    command: python -m pyflow.monitoring.dashboard --master http://master:5000 --port 8080
+
+networks:
+  pyflow-network:
+    driver: bridge
+    name: pyflow-network

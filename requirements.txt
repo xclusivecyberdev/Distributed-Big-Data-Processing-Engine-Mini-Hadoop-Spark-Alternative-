@@ -1,0 +1,11 @@
+flask==3.0.0
+flask-cors==4.0.0
+requests==2.31.0
+pandas==2.1.4
+pyarrow==14.0.1
+numpy==1.26.2
+psutil==5.9.6
+msgpack==1.0.7
+pyyaml==6.0.1
+click==8.1.7
+werkzeug==3.0.1

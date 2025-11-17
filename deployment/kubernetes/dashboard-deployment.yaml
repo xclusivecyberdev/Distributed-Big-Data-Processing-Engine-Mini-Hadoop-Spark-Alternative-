@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pyflow-dashboard
+  labels:
+    app: pyflow
+    component: dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pyflow
+      component: dashboard
+  template:
+    metadata:
+      labels:
+        app: pyflow
+        component: dashboard
+    spec:
+      containers:
+      - name: dashboard
+        image: pyflow-master:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        env:
+        - name: PYFLOW_MASTER_HOST
+          value: "pyflow-master-service"
+        - name: PYFLOW_MASTER_PORT
+          value: "5000"
+        - name: PYFLOW_MONITOR_PORT
+          value: "8080"
+        command:
+        - python
+        - -m
+        - pyflow.monitoring.dashboard
+        - --master
+        - http://pyflow-master-service:5000
+        - --port
+        - "8080"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pyflow-dashboard-service
+  labels:
+    app: pyflow
+    component: dashboard
+spec:
+  type: LoadBalancer
+  selector:
+    app: pyflow
+    component: dashboard
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
